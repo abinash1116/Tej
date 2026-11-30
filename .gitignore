@@ -35,3 +35,14 @@ test_gemini_client.py
 test_intent.py
 test_output.txt
 test_task_manager.py
+
+.venv-2/
+
+# Local database files
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+
+# Local backups
+tasks_backup.json
+backup/
