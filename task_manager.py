@@ -1,24 +1,6 @@
 from time import strptime
 from database.db_connection import create_connection
 
-
-def load_tasks():
-    try:
-        with open(TASKS_FILE, "r") as file:
-            tasks = json.load(file)
-            if not isinstance(tasks, list):
-                tasks = []
-    except (FileNotFoundError, json.JSONDecodeError):
-        tasks = []
-    return tasks
-
-
-def save_tasks(tasks):
-    with open(TASKS_FILE, "w") as file:
-        json.dump(tasks, file, indent=4)
-    return tasks
-
-
 def normalize_due_date(value):
     separator = "/" if "/" in value else "-"
     date_parts = value.split(separator)
@@ -211,3 +193,33 @@ def update_task_from_assistant(task_id, field, new_value):
     connection.close()
     return updated
 
+def complete_task_from_assistant(task_id):
+    """
+    Mark a task as Completed in SQLite.
+    """
+    connection = create_connection()
+    
+    if connection is None:
+        return False
+    
+    try:
+        cursor = cursor.connection()
+        cursor.execute(
+            """
+            UPDATE tasks
+            SET status = ?
+            WHERE id = ?
+            """,
+            ("Completed", task_id)
+        )
+        connection.commit()
+
+        return cursor.rowcount > 0
+
+    except Exception as error:
+        print("Database error:", error)
+        connection.rollback()
+        return False
+
+    finally:
+        connection.close()

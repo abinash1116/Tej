@@ -1,4 +1,3 @@
-
 from gemini_client import generate_response, analyze_user_prompt
 from conversation_manager import load_conversation_history, add_message
 
@@ -8,7 +7,8 @@ from task_manager import (
     search_task_from_assistant,
     update_task_from_assistant,
     delete_task_from_assistant,
-    confirm_task_action
+    confirm_task_action,
+    complete_task_from_assistant
 )
 
 
@@ -20,8 +20,14 @@ def find_task_matches(task_id=None, task_name=None):
     """
 
     if task_id is not None:
+
         try:
             task_id = int(task_id)
+
+            if task_id <= 0:
+                print("Task ID must be positive.")
+                return None
+
         except (ValueError, TypeError):
             print("Invalid task ID.")
             return None
@@ -35,10 +41,11 @@ def find_task_matches(task_id=None, task_name=None):
 
         return matches
 
-    if task_name:
-        return search_task_from_assistant(task_name)
+    if isinstance(task_name, str) and task_name.strip():
+        return search_task_from_assistant(task_name.strip())
 
-    return []
+    print("Please provide a task ID or task name.")
+    return None
 
 
 def select_task(matches, action):
@@ -75,12 +82,12 @@ def validate_analysis(analysis):
     """
     
     supported_intents = {
-        "add_tasks",
+        "add_task",
         "view_tasks",
         "search_tasks",
-        "update_tasks",
-        "delete_tasks",
-        "complete_tasks",
+        "update_task",
+        "delete_task",
+        "complete_task",
         "unknown"
     }
     
@@ -98,8 +105,50 @@ def validate_analysis(analysis):
     if not isinstance(entities, dict):
         print("Invalid entities structure.")
         return None
-    
+
+    expected_types = {
+        "task_id": (int, str, type(None)),
+        "name": (str, type(None)),
+        "description": (str, type(None)),
+        "due_date": (str, type(None)),
+        "field": (str, type(None)),
+        "new_value": (str, type(None)),
+        "status": (str, type(None))
+    }
+
+    for key, expected in expected_types.items():
+
+        value = entities.get(key)
+
+        if not isinstance(value, expected):
+            print(f"Invalid data type for entity: {key}")
+            return None
+
+    task_id = entities.get("task_id")
+
+    if task_id is not None:
+        try:
+            entities["task_id"] = int(task_id)
+
+            if entities["task_id"] <= 0:
+                print("Task ID must be positive.")
+                return None
+
+        except (ValueError, TypeError):
+            print("Invalid task ID.")
+            return None
+
+    status = entities.get("status")
+
+    if status is not None:
+        allowed_statuses = {"Pending", "Completed", "Overdue"}
+
+        if status not in allowed_statuses:
+            print("Invalid task status.")
+            return None
+
     return intent, entities
+
 
 def start_assistant():
     print("Welcome to Tej AI Assistant!..")
@@ -125,7 +174,7 @@ def start_assistant():
         validated = validate_analysis(analysis)
         
         if validated is None:
-            print("Sorry, I couldn't undertsant your request. Please try again.")
+            print("Sorry, I couldn't understand your request. Please try again.")
             continue
         
         intent, entities = validated
@@ -312,7 +361,54 @@ def start_assistant():
 
             else:
                 print("Task update cancelled.")
+                
+        elif intent == "complete_task":
 
+            task_id = entities.get("task_id")
+            task_name = entities.get("name")
+
+            matches = find_task_matches(
+                task_id=task_id,
+                task_name=task_name
+            )
+
+            if matches is None:
+                continue
+
+            selected_task = select_task(matches, "complete")
+
+            if selected_task is None:
+                continue
+
+            if selected_task["status"] == "Completed":
+                print("This task is already completed.")
+                continue
+
+            print(f"Task selected: {selected_task['name']}")
+
+            answer = input(
+                "Are you sure you want to complete this task? (Yes/No): "
+            )
+
+            if confirm_task_action(answer):
+
+                completed = complete_task_from_assistant(
+                    selected_task["id"]
+                )
+
+                if completed:
+                    print(
+                        f"Task completed successfully: "
+                        f"{selected_task['name']}"
+                    )
+                else:
+                    print("Unable to complete task.")
+
+            else:
+                print("Task completion cancelled.")
+
+            
+            
         else:
             print("Sorry, I don't recognize that task command.")
 
