@@ -3,7 +3,6 @@ import os
 from dotenv import load_dotenv
 from google.genai import errors
 import json
-import traceback
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -106,6 +105,10 @@ def analyze_user_prompt(user_input):
         - Never interpret viewing completed tasks as a command to complete tasks.
         - If the user requests all tasks, status must be null.
         - Do not confuse status filtering with task completion.
+        - If the user explicitly requests a status filter, extract the requested status.
+        - For valid statuses, return the exact canonical spelling: Pending, Completed, or Overdue.
+        - If the user requests an unsupported status, preserve the requested status as a string. Do not return null.
+        - Return null only when the user does not request a status filter.
         
         For complete_task:
         - Extract task_id if explicitly provided.

@@ -135,27 +135,89 @@ def add_task_from_assistant(name, description = None, due_date= None):
     connection.close()
     return new_tasks
 
-def view_task_from_assistant():
+def view_task_from_assistant(status=None):
+    """
+    Retrieve all tasks or filter tasks by status.
+    """
+
     connection = create_connection()
-    cursor = connection.cursor()
-    
-    cursor.execute("""
-        SELECT * FROM tasks             
-        """)
-    tasks = [dict(task) for task in cursor.fetchall()]
-    connection.close()
-    return tasks
+
+    if connection is None:
+        return []
+
+    try:
+        cursor = connection.cursor()
+
+        if status is not None:
+
+            allowed_statuses = {
+                "Pending",
+                "Completed",
+                "Overdue"
+            }
+
+            if status not in allowed_statuses:
+                print("Invalid task status.")
+                return []
+
+            cursor.execute(
+                """
+                SELECT * FROM tasks
+                WHERE status = ?
+                ORDER BY id
+                """,
+                (status,)
+            )
+
+        else:
+
+            cursor.execute(
+                """
+                SELECT * FROM tasks
+                ORDER BY id
+                """
+            )
+
+        tasks = cursor.fetchall()
+
+        return [dict(task) for task in tasks]
+
+    except Exception as error:
+        print("Database error:", error)
+        return []
+
+    finally:
+        connection.close()
 
 
 def search_task_from_assistant(name):
     connection = create_connection()
-    cursor = connection.cursor()
-    cursor.execute("""
-        SELECT * from tasks WHERE name LIKE ?
-    """, (f"%{name}%",))
-    matches = [dict(task) for task in cursor.fetchall()]
-    connection.close()
-    return matches
+
+    if connection is None:
+        return []
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT * FROM tasks
+            WHERE LOWER(name) LIKE LOWER(?)
+            ORDER BY id
+            """,
+            (f"%{name.strip()}%",)
+        )
+
+        matches = [dict(task) for task in cursor.fetchall()]
+
+        return matches
+
+    except Exception as error:
+        print("Database error:", error)
+        return []
+
+    finally:
+        connection.close()
 
 
 def delete_task_from_assistant(task_id):
@@ -197,13 +259,15 @@ def complete_task_from_assistant(task_id):
     """
     Mark a task as Completed in SQLite.
     """
+
     connection = create_connection()
-    
+
     if connection is None:
         return False
-    
+
     try:
-        cursor = cursor.connection()
+        cursor = connection.cursor()
+
         cursor.execute(
             """
             UPDATE tasks
@@ -212,9 +276,11 @@ def complete_task_from_assistant(task_id):
             """,
             ("Completed", task_id)
         )
+
+        updated = cursor.rowcount
         connection.commit()
 
-        return cursor.rowcount > 0
+        return updated > 0
 
     except Exception as error:
         print("Database error:", error)

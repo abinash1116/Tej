@@ -146,6 +146,15 @@ def validate_analysis(analysis):
         if status not in allowed_statuses:
             print("Invalid task status.")
             return None
+        
+    status = entities.get("status")
+
+    if status is not None:
+        allowed_statuses = {"Pending", "Completed", "Overdue"}
+
+        if status not in allowed_statuses:
+            print("Invalid task status.")
+            return None
 
     return intent, entities
 
@@ -219,22 +228,30 @@ def start_assistant():
 
             except ValueError as error:
                 print("Unable to add task:", error)
-
+                
         elif intent == "view_tasks":
-            print("Viewing tasks...")
 
-            tasks = view_task_from_assistant()
+            status = entities.get("status")
+
+            if status:
+                tasks = view_task_from_assistant(status)
+                print(f"Viewing {status} tasks...")
+            else:
+                tasks = view_task_from_assistant()
+                print("Viewing all tasks...")
 
             if not tasks:
-                print("No tasks found.")
+                print("No matching tasks found.")
                 continue
 
             for task in tasks:
+
                 print(
-                    f"Task ID: {task['id']}\n"
+                    f"\nTask ID: {task['id']}\n"
                     f"Name: {task['name']}\n"
                     f"Description: {task['description']}\n"
                     f"Due Date: {task['due_date']}\n"
+                    f"Status: {task['status']}\n"
                 )
 
         elif intent == "search_tasks":
@@ -265,6 +282,10 @@ def start_assistant():
         elif intent == "delete_task":
             task_id = entities.get("task_id")
             task_name = entities.get("name")
+            
+            if task_id is None and not task_name:
+                print("Please provide a task ID or name.")
+                continue
 
             matches = find_task_matches(
                 task_id=task_id,
@@ -304,6 +325,10 @@ def start_assistant():
             task_name = entities.get("name")
             field = entities.get("field")
             new_value = entities.get("new_value")
+            
+            if task_id is None and not task_name:
+                print("Please provide a task ID or name.")
+                continue
 
             matches = find_task_matches(
                 task_id=task_id,
