@@ -14,27 +14,42 @@ def create_connection():
 
 def create_task_table():
     connection = create_connection()
-    cursor = connection.cursor()
     
-    cursor.execute("""
-                   CREATE TABLE IF NOT EXISTS tasks(
-                       id INTEGER PRIMARY KEY AUTOINCREMENT,
-                       name TEXT NOT NULL,
-                       description TEXT,
-                       due_date TEXT
-                   )
-            """)
-    cursor.execute("PRAGMA table_info(tasks)")
-    columns = [column["name"] for column in cursor.fetchall()]
+    if connection is None:
+        return False
     
-    if "status" not in columns:
+    
+    try: 
+        cursor = connection.cursor()
+        
         cursor.execute("""
-            ALTER TABLE tasks
-            ADD COLUMN status TEXT NOT NULL DEFAULT "Pending"           
-            """)
+                    CREATE TABLE IF NOT EXISTS tasks(
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name TEXT NOT NULL,
+                        description TEXT,
+                        due_date TEXT
+                    )
+                """)
+        cursor.execute("PRAGMA table_info(tasks)")
+        
+        columns = [column["name"] for column in cursor.fetchall()]
+        
+        if "status" not in columns:
+            cursor.execute("""
+                ALTER TABLE tasks
+                ADD COLUMN status TEXT NOT NULL DEFAULT "Pending"           
+                """)
+        
+        connection.commit()
+        return True
     
-    connection.commit()
-    connection.close()
+    except sqlite3.Error as e:
+        print("Database error:", e)
+        connection.rollback()
+        return False
+    
+    finally:
+        connection.close()
     
 if __name__ == "__main__":
     create_task_table()
