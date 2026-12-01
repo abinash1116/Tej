@@ -39,69 +39,8 @@ def normalize_due_date(value):
     return f"{year:04d}{separator}{month:02d}{separator}{day:02d}"
 
 
-def get_task_by_id(tasks, task_id):
-    for task in tasks:
-        if task.get("id") == task_id:
-            return task
-    return None
-
-
-def select_matching_task(matches, action):
-    if len(matches) == 1:
-        return matches[0]
-
-    print("Multiple matching tasks found:")
-    for task in matches:
-        print(f"ID: {task.get('id', 'not assigned')} - {task['name']}")
-
-    task_id = input(f"Enter the task ID to {action}: ").strip()
-    try:
-        selected_task_id = int(task_id)
-    except ValueError:
-        print("Invalid task ID. Enter a number.")
-        return None
-
-    selected_task = get_task_by_id(matches, selected_task_id)
-    if selected_task is None:
-        print("No matching task ID found.")
-    return selected_task
-
-
 def confirm_task_action(answer):
     return answer.strip().casefold() in ("yes", "y")
-
-def remove_task(tasks, task):
-    if task not in  tasks:
-        print("Task not found in the list.")
-        return False
-    tasks.remove(task)
-    return True
-
-def update_task(tasks, task, field, new_values):
-    if task not in tasks:
-        return False
-    task.update({field: new_values})
-    return True
-
-def assign_task_ids(tasks):
-    used_ids = set()
-    next_id = 1
-    for task in tasks:
-        task_id = task.get("id")
-        if (
-            isinstance(task_id, int)
-            and not isinstance(task_id, bool)
-            and task_id > 0
-            and task_id not in used_ids
-        ):
-            used_ids.add(task_id)
-            continue
-
-        while next_id in used_ids:
-            next_id += 1
-        task["id"] = next_id
-        used_ids.add(next_id)
-        next_id += 1
 
 def add_task_from_assistant(name, description = None, due_date= None):
     if not name or not name.strip():
@@ -120,6 +59,9 @@ def add_task_from_assistant(name, description = None, due_date= None):
         due_date = normalize_due_date(due_date)
     
     connection = create_connection()
+    
+    if connection is None:
+        return None
     
     try:
         cursor = connection.cursor()
@@ -140,8 +82,8 @@ def add_task_from_assistant(name, description = None, due_date= None):
             "due_date": due_date
         }
         
-    except sqlite3.Error as e:
-        print("Database error:", e)
+    except (sqlite3.Error, ValueError) as e:
+        print("Error adding task:", e)
         connection.rollback()
         return None
     
@@ -399,8 +341,8 @@ def update_overdue_tasks():
         connection.commit()
         return True
     
-    except sqlite3.Error as e:
-        print("Database error:", e)
+    except (sqlite3.Error, ValueError) as e:
+        print("Error updating overdue tasks:", e)
         connection.rollback()
         return False
 
