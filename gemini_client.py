@@ -34,17 +34,34 @@ def generate_response(prompt, history = None):
             "parts": [{"text": prompt}]
     })
     
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-            contents=contents
-    )
-    return response.text
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+                contents=contents
+        )
+        return response.text
+    
+    except errors.ClientError as e:
+        print(f"Client error: {e}")
+        return None
+    
+    except errors.ServerError as e:
+        print(f"Server error: {e}")
+        return None
+    
+    except errors.APIError as e:
+        print(f"API error: {e}")
+        return None
+    
+    except Exception as e:
+        print(f"Unexpected error: {e}")
+        return None
     
     
 def analyze_user_prompt(user_input):
     current_date = datetime.now(
     ZoneInfo("Asia/Kathmandu")
-).strftime("%Y-%m-%d")
+    ).strftime("%Y-%m-%d")
     analysis_prompt = f"""
         You are Tej's Natural Language Task Command Analyzer.
 
@@ -172,7 +189,6 @@ def analyze_user_prompt(user_input):
             }
     )
         result = json.loads(response.text)
-        print(type(result))
         return result
     
     except json.JSONDecodeError as e:
