@@ -147,14 +147,6 @@ def validate_analysis(analysis):
             print("Invalid task status.")
             return None
         
-    status = entities.get("status")
-
-    if status is not None:
-        allowed_statuses = {"Pending", "Completed", "Overdue"}
-
-        if status not in allowed_statuses:
-            print("Invalid task status.")
-            return None
 
     return intent, entities
 
