@@ -6,12 +6,32 @@ History_file = os.path.join(os.path.dirname(__file__), "conversation_history.jso
 def load_conversation_history():
     if not os.path.exists(History_file):
         return []
-    with open(History_file, "r") as file:
-        return json.load(file)
     
+    try:
+        with open(History_file, "r") as file:
+            return json.load(file)
+    
+        if not instance(history, list):
+            print("Invalid history format.")
+            return []
+        
+        return history
+    
+    except (json.JSONDecodeError, OSError) as e:
+        print("Error loading conversation history:", e)
+        return []
+            
 def save_conversation_history(history):
-    with open(History_file, "w") as file:
-        json.dump(history, file, indent = 4)
+    
+    try:
+        with open(History_file, "w") as file:
+            json.dump(history, file, indent = 4)
+            
+        return True
+    
+    except (OSError, TypeError) as e:
+        print("Error saving conversation history:", e)
+        return False
 
 def add_message(history, role, content):
     
@@ -21,5 +41,5 @@ def add_message(history, role, content):
     }
     
     history.append(message)
-    save_conversation_history(history)
+    return save_conversation_history(history)
         
