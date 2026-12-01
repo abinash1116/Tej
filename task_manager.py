@@ -243,17 +243,29 @@ def search_task_from_assistant(name):
 
 def delete_task_from_assistant(task_id):
     connection = create_connection()
-    cursor = connection.cursor()
+    if connection is None:
+        return False
     
-    cursor.execute("""
-    DELETE FROM tasks WHERE id = ?               
-    """, (task_id,))
-    deleted = cursor.rowcount
+    try:
+        cursor = connection.cursor()
+        
+        cursor.execute("""
+        DELETE FROM tasks WHERE id = ?               
+        """, (task_id,))
+        
+        deleted = cursor.rowcount
+        
+        connection.commit()
+        
+        return deleted >0
     
-    connection.commit()
-    connection.close()
-
-    return deleted
+    except sqlite3.Error as e:
+        print("Database error:", e)
+        connection.rollback()
+        return False
+    
+    finally:
+        connection.close()
 
 def update_task_from_assistant(task_id, field, new_value):
     allowed_fields = ["name", "description", "due_date"]
