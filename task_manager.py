@@ -268,25 +268,52 @@ def delete_task_from_assistant(task_id):
         connection.close()
 
 def update_task_from_assistant(task_id, field, new_value):
+    
     allowed_fields = ["name", "description", "due_date"]
+    
     if field not in allowed_fields:
         return False
+    
     if field == "due_date" and new_value is not None:
         new_value = normalize_due_date(new_value)
+        
+    if field == "name":
+        if not new_value or not new_value.strip():
+            print("Task name cannot be empty.")
+            return False
+        new_value = new_value.strip()
+        
+    if field == "description" and new_value is not None:
+        new_value = new_value.strip() or None
+        
+        
     connection = create_connection()
-    cursor = connection.cursor()
     
-    query = f"""
-    UPDATE tasks
-    SET {field} = ?
-    WHERE id = ?
-    """
-    cursor.execute(query,(new_value, task_id))
+    if connection is None:
+        return False
     
-    updated = cursor.rowcount
-    connection.commit()
-    connection.close()
-    return updated
+    try:
+        cursor = connection.cursor()
+        
+        query = f"""
+        UPDATE tasks
+        SET {field} = ?
+        WHERE id = ?
+        """
+        cursor.execute(query,(new_value, task_id))
+        
+        updated = cursor.rowcount
+        connection.commit()
+        
+        return updated >0
+        
+    except sqlite3.Error as e:
+        print("Database error:", e)
+        connection.rollback()
+        return False
+    
+    finally:
+        connection.close()
 
 def complete_task_from_assistant(task_id):
     """
