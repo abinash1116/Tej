@@ -1,5 +1,9 @@
 from time import strptime
 from database.db_connection import create_connection
+from datetime import datetime
+from zoneinfo import ZoneInfo
+import nepali_datetime
+
 
 def normalize_due_date(value):
     separator = "/" if "/" in value else "-"
@@ -140,13 +144,18 @@ def view_task_from_assistant(status=None):
     Retrieve all tasks or filter tasks by status.
     """
 
+    update_overdue_tasks()
+    
     connection = create_connection()
+    
 
     if connection is None:
         return []
 
     try:
         cursor = connection.cursor()
+        
+        
 
         if status is not None:
 
@@ -286,6 +295,57 @@ def complete_task_from_assistant(task_id):
         print("Database error:", error)
         connection.rollback()
         return False
+
+    finally:
+        connection.close()
+        
+def update_overdue_tasks():
+    """
+        Update the overdue task in sqlite database.
+    """
+    
+    connection = create_connection()
+    
+    if connection is None:
+        return False
+    
+    current_date = datetime.now(ZoneInfo("Asia/Kathmandu")).date()
+    
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            SELECT id, due_date
+            FROM tasks
+            WHERE status IN ('Pending', 'Overdue')
+            AND due_date IS NOT NULL
+        """)
+
+        tasks = cursor.fetchall()
+
+        for task in tasks:
+            due_date = task["due_date"]
+
+            if "/" in due_date:
+                year, month, day = map(int, due_date.split("/"))
+                due_date = nepali_datetime.date(
+                    year, month, day
+                ).to_datetime_date()
+
+            else:
+                due_date = datetime.strptime(
+                    due_date, "%Y-%m-%d"
+                ).date()
+
+            new_status = "Overdue" if due_date < current_date  else "Pending"
+
+            cursor.execute("""
+                UPDATE tasks
+                SET status = ?
+                WHERE id = ?
+            """, (new_status, task["id"]))
+
+        connection.commit()
 
     finally:
         connection.close()
