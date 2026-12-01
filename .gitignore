@@ -22,8 +22,6 @@ conversation_history.json
 env.text
 .venv-tej/  
 
-.gitignore
-
 .venv-tej
 backup
 database
@@ -46,3 +44,5 @@ database/*.sqlite3
 # Local backups
 tasks_backup.json
 backup/
+
+project_structure.txt
