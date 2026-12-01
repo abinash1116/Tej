@@ -397,6 +397,12 @@ def update_overdue_tasks():
             """, (new_status, task["id"]))
 
         connection.commit()
+        return True
+    
+    except sqlite3.Error as e:
+        print("Database error:", e)
+        connection.rollback()
+        return False
 
     finally:
         connection.close()
