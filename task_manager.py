@@ -3,6 +3,7 @@ from database.db_connection import create_connection
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import nepali_datetime
+import sqlite3
 
 
 def normalize_due_date(value):
@@ -119,25 +120,33 @@ def add_task_from_assistant(name, description = None, due_date= None):
         due_date = normalize_due_date(due_date)
     
     connection = create_connection()
-    cursor = connection.cursor()
     
-    cursor.execute("""
-              INSERT INTO tasks(name, description, due_date) VALUES(?, ?, ?)
-                             
-        """,
-        (name, description, due_date))
+    try:
+        cursor = connection.cursor()
+        
+        cursor.execute("""
+                INSERT INTO tasks(name, description, due_date) VALUES(?, ?, ?)
+                                
+            """,
+            (name, description, due_date))
+        
+        task_id = cursor.lastrowid
+        connection.commit()
+        
+        return{
+            "id": task_id,
+            "name": name,
+            "description": description,
+            "due_date": due_date
+        }
+        
+    except sqlite3.Error as e:
+        print("Database error:", e)
+        connection.rollback()
+        return None
     
-    task_id = cursor.lastrowid
-    
-    new_tasks = {
-        'id': task_id,
-        'name': name,
-        'description': description,
-        'due_date': due_date
-    }
-    connection.commit()
-    connection.close()
-    return new_tasks
+    finally:
+        connection.close()
 
 def view_task_from_assistant(status=None):
     """
@@ -200,6 +209,9 @@ def view_task_from_assistant(status=None):
 
 
 def search_task_from_assistant(name):
+    
+    update_overdue_tasks()
+    
     connection = create_connection()
 
     if connection is None:

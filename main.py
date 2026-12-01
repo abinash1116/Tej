@@ -21,6 +21,7 @@ def display_tasks(tasks):
             f"Name: {task['name']}\n"
             f"Description: {task['description']}\n"
             f"Due Date: {task['due_date']}\n"
+            f"Status: {task['status']}\n"
         )
 
 

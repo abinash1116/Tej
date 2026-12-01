@@ -4,9 +4,13 @@ from pathlib import Path
 DB_Path = Path(__file__).resolve().with_name("task.db")
 
 def create_connection():
-    connection = sqlite3.connect(DB_Path)
-    connection.row_factory = sqlite3.Row
-    return connection
+    try:
+        connection = sqlite3.connect(DB_Path)
+        connection.row_factory = sqlite3.Row
+        return connection
+    except sqlite3.Error as e:
+        print("Database connection error:", e)
+        return None
 
 def create_task_table():
     connection = create_connection()
